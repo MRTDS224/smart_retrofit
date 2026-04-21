@@ -23,29 +23,80 @@ L'architecture est conçue pour être robuste, scalable et sécurisée :
 
 ## 🛠️ Installation et Lancement
 
-### 1. Prérequis
+### 1. Prérequis Globaux
 * [Docker](https://www.docker.com/) & Docker Compose.
-* Python 3.14+.
+* Python 3.9+.
 * [uv](https://docs.astral.sh/uv/getting-started/) - Gestionnaire de paquets et environnement virtuel rapide.
 
-### 2. Installer les dépendances
+### 1.1 Prérequis Système (Linux/Fedora)
+Sur les systèmes **Fedora** ou **RHEL**, assurez-vous que Docker est correctement configuré :
+
 ```bash
-# Installer les dépendances avec uv
+# Démarrer le daemon Docker
+sudo systemctl start docker
+
+# Ajouter l'utilisateur au groupe docker (pour éviter les problèmes de permission)
+sudo usermod -aG docker $USER
+newgrp docker  # Appliquer sans redémarrer
+
+# Vérifier que Docker fonctionne
+docker ps
+```
+
+**Note SELinux :** Ce projet utilise le flag `:Z` dans les volumes Docker pour garantir l'accès aux fichiers de configuration sur les systèmes sécurisés (Fedora, RHEL). Aucune configuration supplémentaire n'est nécessaire.
+
+### 2. Installer les Dépendances
+```bash
+# Installer les dépendances avec uv (gestion intelligente du venv)
 uv sync
 ```
 
-### 3. Activer l'environnement virtuel
-```bash
-source .venv/bin/activate  # Sur Windows: .venv\Scripts\activate
-```
+Cela crée automatiquement un environnement virtuel `.venv/` et installe toutes les dépendances :
+- `paho-mqtt>=2.1.0` (API MQTT v2)
+- `psycopg2-binary` (Driver PostgreSQL)
+- `streamlit` (Dashboard)
+- `pandas` & `plotly` (Data visualization)
 
-### 4. Lancer l'infrastructure complète
-Nous avons simplifié le processus avec un script d'automatisation :
+### 3. Lancer l'Infrastructure
+
+#### Option 1 : Automatisée (Recommandée)
+Un script unifié gère tout :
 
 ```bash
 uv run run_all.py
 ```
-*Ce script lance les containers Docker, le processeur de données, le simulateur IoT et ouvre le dashboard dans votre navigateur.*
+
+**Ce que fait ce script :**
+1. Démarre les containers Docker (MQTT Broker + PostgreSQL/TimescaleDB)
+2. Lance le **Processeur** (ingestion de données)
+3. Lance le **Simulateur IoT** (ESP32 simulé)
+4. Ouvre le **Dashboard Streamlit** dans votre navigateur
+
+#### Option 2 : Terminaux Séparés (Pour une visibilité maximale en démo)
+Idéale pour les présentations ou le débogage :
+
+**Terminal 1 - Infrastructure :**
+```bash
+docker-compose up -d
+# Vérifier que les services sont prêts
+docker-compose logs -f
+```
+
+**Terminal 2 - Processeur (Ingestion des données) :**
+```bash
+uv run processor.py
+```
+
+**Terminal 3 - Simulateur IoT :**
+```bash
+uv run sensor_sim.py
+```
+
+**Terminal 4 - Dashboard :**
+```bash
+uv run streamlit run dashboard.py
+# Le dashboard s'ouvre automatiquement sur http://localhost:8501
+```
 
 ## 📂 Structure du Projet
 
@@ -67,7 +118,31 @@ smart_retrofit/
 * **Leak Detection :** Alertes rouges instantanées en cas d'anomalie détectée par les capteurs.
 * **Robustesse :** Affichage transparent de la source de données (Live DB ou CSV Backup).
 
-## 👥 Auteurs - Team DataBug
+## �️ Résilience des Données
+
+Le système intègre une **logique de Mode Dégradé** pour garantir la continuité de service :
+
+**Architecture de Sauvegarde :**
+1. **Priorité 1 (Temps réel)** → PostgreSQL/TimescaleDB
+   - Données structurées pour analyse avancée
+   - Optimisé pour les séries temporelles
+   - Idéal pour la production en internat
+
+2. **Priorité 2 (Fallback)** → Fichier CSV local (`data_backup.csv`)
+   - Activé automatiquement si PostgreSQL est indisponible
+   - Garantit aucune perte de données lors de coupures réseau
+   - Synchronisation automatique au redémarrage
+
+**Détection Automatique :**
+Le Dashboard Streamlit affiche transparemment la source de données :
+- ✅ **PostgreSQL (Live)** - Connexion active à la DB
+- ⚠️ **CSV (Fallback Mode)** - Mode dégradé actif
+
+Cette résilience est **critique** pour un déploiement en internat où la disponibilité 24/7 est essentielle.
+
+---
+
+## �👥 Auteurs - Team DataBug
 * **Mamadou Tahirou Diallo** - *INPT*
 * **Modeste Sawadogo** - *INPT*
 
