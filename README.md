@@ -144,7 +144,7 @@ Cette résilience est **critique** pour un déploiement en internat où la dispo
 
 ## �👥 Auteurs - Team DataBug
 * **Mamadou Tahirou Diallo** - *INPT*
-* **Modeste Sawadogo** - *INPT*
+* **Modeste Savadogo** - *INPT*
 
 ---
 *Développé avec passion pour le Club A2S - Avril 2026.*
