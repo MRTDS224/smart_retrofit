@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # Broker MQTT : Pour recevoir les messages des capteurs (ou du simulateur)
+  mqtt_broker:
+    image: eclipse-mosquitto:latest
+    container_name: databug_mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - .:/mosquitto/config/:Z
+    networks:
+      - smart_net
+
+  # Base de données : PostgreSQL + TimescaleDB pour les séries temporelles
+  database:
+    image: timescale/timescaledb:latest-pg15
+    container_name: databug_db
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=databug_secret
+      - POSTGRES_DB=smart_retrofit
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d smart_retrofit"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smart_net
+
+networks:
+  smart_net:
+    driver: bridge
